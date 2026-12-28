@@ -1,163 +1,63 @@
-🌦️ Django Weather App | CI/CD with Jenkins
+# Weather App
 
-A Python Django web application project maintained with a Jenkins CI/CD pipeline. This repository provides a foundation for running a Django application and automating build and deployment workflows.
+A small Django app that shows the current weather for any city, with tests, a Docker image and a Jenkins pipeline.
 
-📌 Project Overview
+![Weather for Noida and the message for a misspelled city](docs/screenshot.png)
 
-The Django Weather App repository contains a Django-based web application along with the files required to manage dependencies and run the project locally.
+*Screenshot taken with sample data.*
 
-It can also be used to practise DevOps workflows, including automated builds, dependency installation, application validation, and continuous integration using Jenkins.
+## Tech stack
 
-✨ Key Highlights
-🐍 Python & Django — Backend web application framework.
-📦 Dependency Management — Python packages managed through requirements.txt.
-🔄 Jenkins CI/CD — Repository intended for Jenkins pipeline integration.
-🗄️ SQLite Database — Local database file included in the repository.
-🛠️ Easy Setup — Run the Django development server locally.
-🚀 DevOps Practice — A starting point for automating application workflows.
-Note: Features such as live weather API integration, automated tests, and deployment depend on the actual application and Jenkins pipeline configuration.
-🧰 Tech Stack
-Technology	Purpose
-Python	Programming language
-Django	Backend web framework
-SQLite	Local database
-pip	Python dependency management
-Git & GitHub	Version control and source code hosting
-Jenkins	CI/CD pipeline automation
-📂 Project Structure
-tep-repo-Django-weather-app/
-│
-├── artifact/
-├── mausam_ke_haal/
-├── weather_app/
-├── manage.py
-├── requirements.txt
-├── README.md
-└── db.sqlite3
+Python, Django, OpenWeather API, Docker, Jenkins
 
+## Pipeline
 
-The directory structure above reflects the repository's visible files and folders. Application-specific modules and pipeline files may vary.
+The [`Jenkinsfile`](Jenkinsfile) runs these stages in order. If one fails, the rest do not run.
 
-⚙️ Prerequisites
+1. **Install** the Python packages
+2. **Check** the Django configuration
+3. **Test** the app
+4. **Build image** with Docker, tagged with the build number
 
-Make sure you have the following installed:
+The Jenkins agent needs Python 3.12 or newer and Docker.
 
-Python 3.x
-pip
-Git
-Jenkins (optional, if you want to configure the CI/CD workflow)
-🚀 Getting Started
-1. Clone the Repository
-git clone https://github.com/pranjulvishwari123/tep-repo-Django-weather-app.git
+## Run it with Docker
 
-2. Navigate to the Project Directory
-cd tep-repo-Django-weather-app
+You need a free API key from [OpenWeather](https://openweathermap.org/api).
 
-3. Create a Virtual Environment
+```bash
+git clone https://github.com/lakshayagreat/Django-weather-app.git
+cd Django-weather-app
+cp .env.example .env        # then add your own values to .env
+docker build -t django-weather-app .
+docker run --rm -p 8000:8000 --env-file .env django-weather-app
+```
+
+Open http://localhost:8000
+
+## Run the tests
+
+The tests use fake API responses, so they need no API key.
+
+```bash
 python -m venv venv
-
-
-Activate the environment.
-
-Windows:
-
-venv\Scripts\activate
-
-
-Linux / macOS:
-
-source venv/bin/activate
-
-4. Install Dependencies
-python -m pip install --upgrade pip
+source venv/bin/activate    # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-
-5. Apply Database Migrations
-python manage.py migrate
-
-6. Start the Development Server
-python manage.py runserver
-
-
-Open the following URL in your browser:
-
-http://127.0.0.1:8000/
-
-If the project requires environment variables or additional setup, configure those before starting the server.
-
-🔄 Jenkins CI/CD Integration
-
-Jenkins can be used to automate the application's build and validation workflow.
-
-Suggested Pipeline Workflow
-Source Code Management — Fetch the latest code from GitHub.
-Environment Setup — Prepare the required Python environment.
-Dependency Installation — Install packages from requirements.txt.
-Application Validation — Run Django system checks.
-Automated Testing — Execute the project's tests, if configured.
-Deployment — Deploy the application when the required pipeline stages and deployment configuration are available.
-Example Jenkins Commands
-
-The following commands can be used as a starting point for a Jenkins pipeline:
-
-python -m pip install -r requirements.txt
-python manage.py check
+export DJANGO_DEBUG=true    # Windows PowerShell: $env:DJANGO_DEBUG="true"
 python manage.py test
+```
 
+## Settings
 
-These commands should be run in an environment with Python and the project's dependencies installed. The test stage should be adjusted if the project has additional setup requirements.
+| Variable | What it is for |
+|---|---|
+| `OPENWEATHER_API_KEY` | Key for the weather API |
+| `DJANGO_SECRET_KEY` | Django's secret key, required when debug is off |
+| `DJANGO_ALLOWED_HOSTS` | Host names the app answers to, separated by commas |
+| `DJANGO_DEBUG` | `true` for local development only |
 
-Important: These are suggested pipeline steps, not a claim that all stages are already configured in this repository.
+Keys are read from environment variables and are not stored in the code.
 
-🔐 Security Best Practices
-Never commit API keys, passwords, or production secrets.
-Store sensitive configuration in Jenkins Credentials or environment variables.
-Keep SECRET_KEY and other production settings outside source control.
-Use DEBUG=False in production.
-Avoid committing local virtual environments or unnecessary generated files.
-Do not use a local SQLite database file as a production database without evaluating the application's requirements.
-🛠️ Troubleshooting
+## Credits
 
-Dependency installation fails
-
-python -m pip install -r requirements.txt
-
-
-Check your Python version and the error reported by pip.
-
-Database or migration errors
-
-python manage.py makemigrations
-python manage.py migrate
-
-
-Django configuration errors
-
-python manage.py check
-
-
-Port 8000 is already in use
-
-python manage.py runserver 8001
-
-
-Then open http://127.0.0.1:8001/.
-
-🎯 Future Improvements
-Configure a complete Jenkins pipeline.
-Add automated tests and code quality checks.
-Integrate GitHub webhook triggers.
-Add environment-based configuration.
-Configure automated deployment to a suitable hosting platform.
-Add application screenshots and a live demo link, if available.
-👨‍💻 Author
-
-Pranjul Vishwari
-
-GitHub: @pranjulvishwari123
-Repository: Django Weather App
-📄 License
-
-No license has been specified in this README. Add a license section after selecting and including an appropriate license file in the repository.
-
-⭐ If you find this project useful, consider giving the repository a star!
+Started as a shared practice project with a friend.

@@ -1,83 +1,73 @@
-from django.shortcuts import render
-import datetime
+import logging
+
 import requests
+from django.conf import settings
+from django.http import HttpResponse
+from django.shortcuts import render
+from django.utils import timezone
+
+logger = logging.getLogger(__name__)
+
+WEATHER_URL = "https://api.openweathermap.org/data/2.5/weather"
+DEFAULT_CITY = "Noida"
 
 
-API_KEY = "2389b2109725e9dc075294dc44b7dc46"
+def get_weather(city):
+    """Return (weather, error) for a city. Exactly one of them is None."""
+    if not settings.OPENWEATHER_API_KEY:
+        return None, "The weather service is not configured. Set OPENWEATHER_API_KEY."
+
+    try:
+        response = requests.get(
+            WEATHER_URL,
+            params={"q": city, "appid": settings.OPENWEATHER_API_KEY, "units": "metric"},
+            timeout=10,
+        )
+    except requests.RequestException as exc:
+        # Log only the type: the full message can contain the API key.
+        logger.error("Weather API request failed: %s", type(exc).__name__)
+        return None, "Could not reach the weather service. Please try again."
+
+    if response.status_code == 404:
+        return None, f"City '{city}' was not found. Please check the spelling."
+
+    if response.status_code != 200:
+        logger.error("Weather API returned status %s", response.status_code)
+        return None, "The weather service is not available right now."
+
+    try:
+        data = response.json()
+        return {
+            "city": data["name"],
+            "temp": data["main"]["temp"],
+            "description": data["weather"][0]["description"],
+            "icon": data["weather"][0]["icon"],
+        }, None
+    except (KeyError, IndexError, TypeError, ValueError):
+        logger.exception("Weather API returned unexpected data")
+        return None, "The weather service sent an unexpected response."
 
 
 def home(request):
-    city = "noida"
-    error = None
-    description = None
-    icon = None
-    temp = None
-    day = None
-
+    city = DEFAULT_CITY
     if request.method == "POST":
         city = request.POST.get("city", "").strip()
 
-    if not city:
-        error = "Please enter a city name."
-
+    if city:
+        weather, error = get_weather(city)
     else:
-        url = "https://api.openweathermap.org/data/2.5/weather"
+        weather, error = None, "Please enter a city name."
 
-        params = {
-            "q": city,
-            "appid": API_KEY,
-            "units": "metric",
-        }
-
-        try:
-            response = requests.get(
-                url,
-                params=params,
-                timeout=10
-            )
-
-            data = response.json()
-
-            print("CITY ENTERED:", city)
-            print("API STATUS:", response.status_code)
-            print("API RESPONSE:", data)
-
-            if response.status_code == 200:
-                description = data["weather"][0]["description"]
-                icon = data["weather"][0]["icon"]
-                temp = data["main"]["temp"]
-                day = datetime.date.today()
-
-                error = None
-
-            elif response.status_code == 404:
-                error = (
-                    f"City '{city}' not found. "
-                    "Chashma 🤓 pehn aur spelling thik kr iski!!"
-                )
-
-            elif response.status_code == 401:
-                error = "API key invalid hai ya activate nahi hui."
-
-            else:
-                error = (
-                    "Weather API error: "
-                    + str(data.get("message", "Please try again."))
-                )
-
-        except requests.RequestException as exc:
-            print("REQUEST ERROR:", exc)
-            error = "Internet connection check karo aur dobara try karo."
-
-        except (KeyError, IndexError, TypeError, ValueError) as exc:
-            print("DATA ERROR:", exc)
-            error = "Weather data mein kuch gadbad hai."
-
-    return render(request, "index.html", {
-        "description": description,
-        "icon": icon,
-        "temp": temp,
-        "day": day,
+    context = {
         "city": city,
         "error": error,
-    })
+        "city_not_found": bool(error and "was not found" in error),
+        "day": timezone.localdate(),
+    }
+    context.update(weather or {})
+    return render(request, "index.html", context)
+
+
+def health(request):
+    """Used by Docker to check that the app is running."""
+    return HttpResponse("ok", content_type="text/plain")

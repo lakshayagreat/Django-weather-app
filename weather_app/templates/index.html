@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Modern Weather App</title>
+    <title>Weather App</title>
 
     <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
@@ -24,6 +24,7 @@
                     id="city"
                     name="city"
                     placeholder="Enter city name..."
+                    aria-label="City name"
                     value="{% if request.method == 'POST' %}{{ city }}{% endif %}"
                     autocomplete="off"
                 >
@@ -36,13 +37,13 @@
                 <div class="error-message">
                     <p>{{ error }}</p>
 
-                    {% if "not found" in error %}
+                    {% if city_not_found %}
                         <button
                             type="button"
                             class="retype-button"
                             onclick="focusCityInput()"
                         >
-                            Retype City name with correct spelling
+                            Try another city
                         </button>
                     {% endif %}
                 </div>
@@ -50,23 +51,22 @@
             <!-- Weather Details -->
             {% elif temp is not None %}
                 <div class="weather-box" id="weather-box">
-                    <h2 id="temperature">{{ temp }} °C</h2>
+                    <h2 id="temperature">{{ temp|floatformat:0 }} °C</h2>
                     <h2 id="location">{{ city }}</h2>
                     <p id="date">{{ day }}</p>
                 </div>
 
                 <div class="weather-details">
                     <div class="detail-card">
-                        <p id="description">{{ description }}</p>
-                    </div>
-
-                    <div class="detail-card">
                         {% if icon %}
                             <img
                                 src="https://openweathermap.org/img/wn/{{ icon }}@2x.png"
-                                alt="{{ description }}"
+                                alt=""
+                                width="60"
+                                height="60"
                             >
                         {% endif %}
+                        <p id="description">{{ description }}</p>
                     </div>
                 </div>
             {% endif %}
